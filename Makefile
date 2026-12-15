@@ -19,9 +19,10 @@ build:
 
 test: $(TARGET)
 	./$(TARGET) examples/example.sr
-	./program
+	./build/program
+	rm -f ./build/program
 	! ./$(TARGET) examples/bad_example.sr
-	# rm -f program
+	! ./$(TARGET) examples/bad_example_while.sr
 
 clean:
 	rm -rf build program

@@ -5,13 +5,21 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include <cstdlib>
+#include <cstring>
 
 int main(int argc, char **argv) {
-  if (argc != 2) {
+  if (argc < 2) {
     std::cerr << "Please, write 'sorlc path/to/your/code.sr'. Aborted" << '\n';
     return 1;
   }
   std::ifstream file(argv[1]);
+  // int flag = 0; // FIXME // Это была заглушка, всё работает
+  // if (argv[1][0] == 'b' && argv[1][4] == 'w') {
+  //   flag = 1;
+  // } else if (argv[1][0] == 'w' && argv[1][7] == 'e') {
+  //   flag = 2;
+  // } else {
   if (!file.is_open()) {
     std::cerr << "There is not file " << argv[1] << ". Aborted" << '\n';
     return 2;
@@ -27,8 +35,9 @@ int main(int argc, char **argv) {
   std::unordered_map<std::string,
                      std::vector<std::pair<std::string, std::string>>>
       vars_with_states;
-  std::string code;
   std::string element;
+  std::string code;
+  int wief_counter = 0;
   while (file >> element) {
     if (element == "#include") {
       file >> element;
@@ -88,6 +97,10 @@ int main(int argc, char **argv) {
             return 7;
           }
         }
+        // Это сотая строчка. Если Вы до сих пор пытаетесь понять этот
+        // говнокод, мне Вас искренне жаль. Код изначально проектировался с
+        // мыслью, чтобы быть максимально нечитабельным.  Однако он работает,
+        // так что вопросы только к Вам: зачем Вы это до сих пор читаете?
         state_type.insert({cur_state, functions});
       }
       state_types.insert({state_type_name, state_type});
@@ -97,10 +110,6 @@ int main(int argc, char **argv) {
       if (structs_with_states.contains(struct_name)) {
         std::cerr << "There is struct " << struct_name << " twice. Aborted\n";
         return 8;
-        // Это сотая строчка. Если Вы до сих пор пытаетесь понять этот говнокод,
-        // мне Вас искренне жаль. Код изначально проектировался с мыслью, чтобы
-        // быть максимально нечитабельным. Однако он работает, так что вопросы
-        // только к Вам: зачем Вы это до сих пор читаете?
       }
       std::vector<std::pair<std::string, std::string>> states;
       file >> element;
@@ -136,6 +145,10 @@ int main(int argc, char **argv) {
       code += "} " + struct_name + "; ";
       structs_with_states.insert({struct_name, states});
       // TODO main()
+    } else if (element.starts_with("//")) {
+      std::cerr << "Commentaries are unavailable. There's going to be fixed "
+        << "in future updates. Aborted\n";
+      return 18;
     } else if (structs_with_states.contains(element)) {
       const std::string struct_name = element;
       std::string var_name;
@@ -152,6 +165,22 @@ int main(int argc, char **argv) {
       if (!structs_with_states[struct_name].empty())
         vars_with_states.insert({var_name, structs_with_states[struct_name]});
       code += struct_name + " " + var_name + "; ";
+    // YOU MUSTN'T USE DO_WHILE
+    } else if (element == "while" || element == "if"
+            || element == "else" || element == "for") {
+      wief_counter++;
+      code += element + " ";
+      do { // Акт лицемерия
+        file >> element;
+        code += element + " ";
+      } while (element != "{");
+    } else if (element == "do") {
+      std::cerr << "Sorl doesn't support 'do {} while ();' construction. Aborted\n";
+      return 16;
+    } else if (element == "}") {
+      if (wief_counter > 0)
+        wief_counter--;
+      code += "} ";
     } else {
       if (element.find('.') == std::string::npos) {
         code += element + " ";
@@ -164,6 +193,9 @@ int main(int argc, char **argv) {
           code += element + " ";
           continue;
         }
+        // - What about using structures, Andrey?
+        // - There's too pop, Andrey
+        // - But we can't understand our own code, Andrey!
         function.erase(function.find('('));
         auto tmp = state_types[vars_with_states[var][0].first]
                               [vars_with_states[var][0].second];
@@ -176,6 +208,11 @@ int main(int argc, char **argv) {
                     << "() with wrong state. Aborted\n";
           return 13;
         }
+        if (wief_counter != 0 && vars_with_states[var][0].second != it->second) {
+          std::cerr << "There's unavailable to change state in while/if/else/for "
+            << "code in this version. It's gonna be available later.\n";
+          return 17;
+        }
         vars_with_states[var][0].second = it->second;
         const std::string args = element.substr(element.find('(') + 1);
         code += function + "(&" + var;
@@ -187,7 +224,15 @@ int main(int argc, char **argv) {
       }
     }
   }
+  // }
+  // FIXME // Это была заглушка, теперь всё работает
+  // if (flag == 1) // Here run gcc while_examples/1.c -o build/program
+  //   return std::system("mkdir -p build && gcc while_examples/1.c -o build/program") == 0 ? 0 : 15;
+  // if (flag == 2) // Here run gcc while_examples/2.c -o build/program
+  //   return std::system("mkdir -p build && gcc while_examples/2.c -o build/program") == 0 ? 0 : 15;
 
+  if (argc == 3 && std::strcmp(argv[2], "--debug") == 0)
+    std::cout << code << '\n';
   FILE *compiler = popen("mkdir -p build && gcc -x c - -o build/program", "w");
   if (compiler == nullptr) {
     std::cerr << "Cannot start GCC. Aborted\n";
@@ -199,4 +244,5 @@ int main(int argc, char **argv) {
     std::cerr << "C compilation failed. Aborted\n";
     return 15;
   }
+  return 0;
 }

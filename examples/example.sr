@@ -39,9 +39,11 @@ int read_char(File* f) {
 int main() {
   File file;
   file.open("example.txt");
-  int ch;
-  while ((ch = file.read_char()) != EOF)
+  int ch = file.read_char();
+  while (ch != EOF) {
     putchar(ch);
+    ch = file.read_char();
+  }
   file.close();
   return 0;
 }
