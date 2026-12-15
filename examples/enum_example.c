@@ -47,7 +47,7 @@ int read_char(File *f) {
   return fgetc(f->handle);
 }
 
-int main() {
+int main(void) {
   File file = {
       .file_state = 0,
   };

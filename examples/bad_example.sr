@@ -36,7 +36,7 @@ int read_char(File* f) {
   return fgetc(f->handle);
 }
 
-int main() {
+int main(void) {
   File file;
   int ch = file.read_char();
   while (ch != EOF) {
