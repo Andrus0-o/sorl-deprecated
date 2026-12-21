@@ -149,6 +149,10 @@ int main(int argc, char **argv) {
       std::cerr << "Commentaries are unavailable. There's going to be fixed "
         << "in future updates. Aborted\n";
       return 18;
+    } else if (element.starts_with("/*")) {
+      while (file >> element)
+        if (element == "*/")
+          break;
     } else if (structs_with_states.contains(element)) {
       const std::string struct_name = element;
       std::string var_name;
